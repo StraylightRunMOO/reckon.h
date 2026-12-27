@@ -1,0 +1,12 @@
+build*/
+install/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.gcda
+*.gcno
+*.profraw
+.DS_Store
