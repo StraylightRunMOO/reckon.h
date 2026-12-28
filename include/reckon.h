@@ -122,7 +122,7 @@ rk_status rk_emit_call(rk_program *p, rk_function_fn fn, void *ctx,
  * Root must refer to an emitted register. Dead callbacks are not executed. */
 rk_status rk_program_finish(rk_program *p, rk_ref root);
 
-/* Compile an ASCII expression. Decimal literals use the C numeric locale.
+/* Compile an ASCII expression. Decimal literals use the C numeric locale unless RECKON_USE_RADIX is enabled in the implementation TU.
  * Source and env are borrowed only until return; callback contexts must
  * outlive evaluation. First matching name wins; user bindings override
  * builtin constants/functions in their respective namespaces. On failure
@@ -172,6 +172,9 @@ const char *rk_kernel_name(rk_kernel kernel);
 
 #if defined(RECKON_IMPLEMENTATION) && !defined(RECKON_IMPLEMENTATION_INCLUDED)
 #define RECKON_IMPLEMENTATION_INCLUDED
+#ifdef RECKON_USE_RADIX
+#include "radix.h"
+#endif
 #include <errno.h>
 #include <math.h>
 #include <stdlib.h>
@@ -455,7 +458,10 @@ static rk_ref rk_expr_(rk_parser_ *s, unsigned min_bp, unsigned depth);
 
 static rk_ref rk_number_(rk_parser_ *s)
 {
+    /* Keep lexical boundaries and diagnostic offsets identical in both modes. */
+#ifndef RECKON_USE_RADIX
     char buf[128], *end=NULL;
+#endif
     size_t start=s->pos, n, digits=0;
     double value;
     rk_ref r=RK_NO_REF;
@@ -473,12 +479,23 @@ static rk_ref rk_number_(rk_parser_ *s)
         while (rk_digit_(rk_peek_(s))) s->pos++;
     }
     n=s->pos-start;
+#ifdef RECKON_USE_RADIX
+    {
+        radix_status rs;
+        if (n>=128u) return rk_fail_(s,RK_ERR_RANGE,start);
+        rs=radix_parse_f64(s->src+start,n,&value);
+        if (rs!=RADIX_OK)
+            return rk_fail_(s,rs==RADIX_OVERFLOW || rs==RADIX_UNDERFLOW ||
+                            rs==RADIX_LIMIT ? RK_ERR_RANGE : RK_ERR_SYNTAX,start);
+    }
+#else
     if (n>=sizeof(buf)) return rk_fail_(s,RK_ERR_RANGE,start);
     memcpy(buf,s->src+start,n); buf[n]='\0';
     errno=0; value=strtod(buf,&end);
     if (end!=buf+n) return rk_fail_(s,RK_ERR_SYNTAX,start);
     if (!isfinite(value) || (errno==ERANGE && value==0.0))
         return rk_fail_(s,RK_ERR_RANGE,start);
+#endif
     status=rk_emit_constant(s->p,value,&r);
     return rk_emit_result_(s,status,r);
 }

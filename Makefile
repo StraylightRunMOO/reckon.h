@@ -32,3 +32,16 @@ sanitize:
 	$(MAKE) BUILD=$(BUILD)-san CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address,undefined" test
 clean:
 	rm -rf $(BUILD) $(BUILD)-san
+
+# Optional integration test; provide an existing Radix checkout (no fetch).
+RADIX_INCLUDE ?= ../radix.h/include
+.PHONY: test-radix
+test-radix: | $(BUILD)
+	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) $(CFLAGS) $(WARN) -DRECKON_USE_RADIX tests/test_reckon.c tests/radix_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-radix
+	$(BUILD)/test-radix
+
+MATHBITS_INCLUDE ?= ../mathbits/include
+.PHONY: test-typed
+test-typed: | $(BUILD)
+	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) -I$(MATHBITS_INCLUDE) $(CFLAGS) $(WARN) tests/test_typed.c tests/radix_impl.c tests/mathbits_complex_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-typed
+	$(BUILD)/test-typed
