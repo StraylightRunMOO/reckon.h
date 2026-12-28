@@ -309,3 +309,17 @@ without a JIT. Benchmark sources are in [bench/](bench/).
 ## License
 
 MIT, copyright (c) 2026 StraylightRunMOO.
+
+## Optional locale-independent numeric codec
+
+Define `RECKON_USE_RADIX` in the implementation translation unit and
+make Radix's include directory visible. Define `RADIX_IMPLEMENTATION` in
+exactly one C translation unit (or link its implementation separately).
+The standalone configuration remains unchanged. The optional parser
+preserves the existing literal size limit and range-error policy.
+
+```sh
+make test-radix RADIX_INCLUDE=../radix.h/include STD=c11
+```
+
+Requires Radix v0.2 or compatible. Reckon retains expression lexical boundaries and strict malformed exponent handling; Radix converts only the bounded numeric token. The real-valued IR and native API are unchanged.

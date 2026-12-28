@@ -5,6 +5,7 @@
 #include <float.h>
 #include <string.h>
 #include <math.h>
+#include <locale.h>
 
 #define CAP 512
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #c); exit(1); } } while (0)
@@ -217,6 +218,14 @@ static void fuzz_smoke(void)
 }
 int main(void)
 {
+#ifdef RECKON_USE_RADIX
+    CHECK(calc("2.5e-3 + .25",NULL,NULL,0,RK_FOLD_CONSTANTS)==0.2525);
+    if(setlocale(LC_NUMERIC,"de_DE.UTF-8") || setlocale(LC_NUMERIC,"de_DE.utf8")) {
+        CHECK(calc("1.25 + 2.5",NULL,NULL,0,RK_FOLD_CONSTANTS)==3.75);
+        CHECK(setlocale(LC_NUMERIC,"C")!=NULL);
+        puts("reckon: Radix decimal-comma locale test passed");
+    }
+#endif
     parser_tests(); builder_tests(); callback_tests(); parity_tests(); fuzz_smoke();
     puts("reckon: parser, IR, optimizer, VM, specialization, callbacks, fuzz smoke OK");
     return 0;

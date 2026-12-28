@@ -36,3 +36,17 @@ jobs:
         env:
           ASAN_OPTIONS: detect_leaks=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+
+  radix-integration:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        standard: [c99, c11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: StraylightRunMOO/radix.h
+          ref: 4b3125d4f470d132e1ecdaaa773f4bf3117edf2e
+          path: deps/radix
+      - run: make test-radix STD=${{ matrix.standard }} RADIX_INCLUDE=deps/radix/include
