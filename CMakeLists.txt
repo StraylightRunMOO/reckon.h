@@ -79,7 +79,7 @@ if(RECKON_BUILD_BENCHMARKS)
     reckon_configure(reckon_bench)
 endif()
 
-install(FILES include/reckon.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES include/reckon.h include/reckon_typed.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(TARGETS reckon reckon_headers EXPORT reckonTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(EXPORT reckonTargets NAMESPACE reckon:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/reckon)
