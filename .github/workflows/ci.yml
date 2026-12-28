@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: StraylightRunMOO/radix.h
-          ref: 4b3125d4f470d132e1ecdaaa773f4bf3117edf2e
+          ref: 72de89d9e3de3abd3d4a5c6414fa117e948bff94
           path: deps/radix
       - run: make test-radix STD=${{ matrix.standard }} RADIX_INCLUDE=deps/radix/include
 
@@ -61,12 +61,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: StraylightRunMOO/radix.h
-          ref: 344afe6fec104b4719b945eb4e337b45cde51491
+          ref: 72de89d9e3de3abd3d4a5c6414fa117e948bff94
           path: deps/radix
       - uses: actions/checkout@v4
         with:
-          repository: StraylightRunMOO/mathbits
-          ref: 2097ad1a9bd76b3801dfa8495b8d4500bb723a56
-          path: deps/mathbits
-      - run: make test-typed STD=${{ matrix.standard }} RADIX_INCLUDE=deps/radix/include MATHBITS_INCLUDE=deps/mathbits/include
-      - run: make test-typed STD=${{ matrix.standard }} BUILD=build-typed-san RADIX_INCLUDE=deps/radix/include MATHBITS_INCLUDE=deps/mathbits/include CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address,undefined"
+          repository: StraylightRunMOO/numberwang.h
+          ref: 37209eca9d70fd94bc7f15cf6f18802d844cf18d
+          path: deps/numberwang
+      - run: make test-typed STD=${{ matrix.standard }} RADIX_INCLUDE=deps/radix/include NUMBERWANG_INCLUDE=deps/numberwang/include
+      - run: make test-typed STD=${{ matrix.standard }} BUILD=build-typed-san RADIX_INCLUDE=deps/radix/include NUMBERWANG_INCLUDE=deps/numberwang/include CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address,undefined"

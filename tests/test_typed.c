@@ -1,16 +1,23 @@
 #include "reckon_typed.h"
 #include <stdio.h>
+#include <float.h>
 #define CHECK(x) do {if(!(x)){fprintf(stderr,"%d: %s\n",__LINE__,#x);return 1;}}while(0)
 int main(void)
 {
     rk_t_instruction code[64];rk_t_program p;rk_t_value out;
-    double rw[64],rp[]={3.0};mb_complex64 cw[64],cp[]={{4.0,-5.0}};
-    const rk_t_param params[]={{"x",MB_DTYPE_F64,0},{"z",MB_DTYPE_COMPLEX_F64,0}};
+    double rw[64],rp[]={3.0};sl_complex64 cw[64],cp[]={{4.0,-5.0}};
+    const rk_t_param params[]={{"x",SL_DTYPE_F64,0},{"z",SL_DTYPE_COMPLEX_F64,0}};
     const char *expr="(x+2i)*z";
     CHECK(rk_t_compile_n(&p,code,64,expr,strlen(expr),params,2,NULL)==RK_OK);
-    CHECK(p.code[p.root].dtype==MB_DTYPE_COMPLEX_F64);
+    CHECK(p.code[p.root].dtype==SL_DTYPE_COMPLEX_F64);
     CHECK(rk_t_eval(&p,rp,1,cp,1,rw,64,cw,64,&out)==RK_OK);
     CHECK(out.c64.re==22.0 && out.c64.im==-7.0);
+    expr="z/z";
+    cp[0].re=DBL_MAX; cp[0].im=DBL_MAX;
+    CHECK(rk_t_compile_n(&p,code,64,expr,strlen(expr),params,2,NULL)==RK_OK);
+    CHECK(rk_t_eval(&p,rp,1,cp,1,rw,64,cw,64,&out)==RK_OK);
+    CHECK(out.c64.re==1.0 && out.c64.im==0.0);
+    cp[0].re=4.0; cp[0].im=-5.0;
     expr="abs(3+4i)+re(conj(z))+im(z)";
     CHECK(rk_t_compile_n(&p,code,64,expr,strlen(expr),params,2,NULL)==RK_OK);
     CHECK(rk_t_eval(&p,rp,1,cp,1,rw,64,cw,64,&out)==RK_OK && out.f64==4.0);
@@ -44,3 +51,4 @@ int main(void)
     }
     puts("reckon typed SSA: complex arithmetic, promotion, precedence, capacity passed");return 0;
 }
+

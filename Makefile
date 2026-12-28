@@ -40,8 +40,7 @@ test-radix: | $(BUILD)
 	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) $(CFLAGS) $(WARN) -DRECKON_USE_RADIX tests/test_reckon.c tests/radix_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-radix
 	$(BUILD)/test-radix
 
-NUMBERWANG_INCLUDE ?= ../mathbits/include
-MATHBITS_INCLUDE ?= $(NUMBERWANG_INCLUDE)
+NUMBERWANG_INCLUDE ?= ../numberwang.h/include
 .PHONY: test-typed
 test-typed: | $(BUILD)
 	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) -I$(NUMBERWANG_INCLUDE) $(CFLAGS) $(WARN) tests/test_typed.c tests/radix_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-typed

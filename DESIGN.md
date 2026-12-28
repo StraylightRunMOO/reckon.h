@@ -85,7 +85,7 @@ own copy; callback contexts remain borrowed according to the frontend contract.
 
 - Hogshead validates dimensions and resolves exact scales, then emits a scalar
   conversion function. It can use the programmatic builder exclusively.
-- Mathbits supplies optional numerical primitives or future value types.
+- Numberwang supplies optional numerical primitives or future value types.
 - Tensor IR can import the marked scalar instructions into a fused elementwise
   program. Shape, stride, ownership, aliasing and device lowering belong to
   the tensor planner, not the expression header.

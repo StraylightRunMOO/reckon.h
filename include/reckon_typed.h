@@ -13,10 +13,10 @@ typedef enum rk_t_op {
     RK_T_DIV,RK_T_POW,RK_T_ABS,RK_T_ARG,RK_T_RE,RK_T_IM,RK_T_CONJ,
     RK_T_SQRT,RK_T_EXP,RK_T_LOG,RK_T_SIN,RK_T_COS,RK_T_MAKE
 } rk_t_op;
-typedef struct rk_t_param {const char *name;mb_dtype dtype;size_t slot;} rk_t_param;
-typedef union rk_t_value {double f64;mb_complex64 c64;} rk_t_value;
+typedef struct rk_t_param {const char *name;sl_dtype dtype;size_t slot;} rk_t_param;
+typedef union rk_t_value {double f64;sl_complex64 c64;} rk_t_value;
 typedef struct rk_t_instruction {
-    rk_t_op op;mb_dtype dtype;
+    rk_t_op op;sl_dtype dtype;
     size_t slot,a,b; /* SSA references to prior instructions; slot in typed arena */
     rk_t_value constant;
 } rk_t_instruction;
@@ -49,7 +49,7 @@ static inline void rk_t_space_(rk_t_parser_ *s)
 }
 static inline int rk_t_name_(const char *a,const char *b,size_t n)
 {return a && strlen(a)==n && memcmp(a,b,n)==0;}
-static inline size_t rk_t_emit_(rk_t_parser_ *s,rk_t_op op,mb_dtype dtype,
+static inline size_t rk_t_emit_(rk_t_parser_ *s,rk_t_op op,sl_dtype dtype,
                                size_t a,size_t b,rk_t_value v)
 {
     rk_t_program *p=s->p; rk_t_instruction *i;
@@ -57,23 +57,23 @@ static inline size_t rk_t_emit_(rk_t_parser_ *s,rk_t_op op,mb_dtype dtype,
     if(p->count==p->capacity) return rk_t_fail_(s,RK_ERR_CAPACITY);
     i=&p->code[p->count];
     i->op=op;i->dtype=dtype;i->a=a;i->b=b;i->constant=v;
-    i->slot=dtype==MB_DTYPE_F64?p->real_work++:p->complex_work++;
+    i->slot=dtype==SL_DTYPE_F64?p->real_work++:p->complex_work++;
     return p->count++;
 }
 static inline size_t rk_t_promote_(rk_t_parser_ *s,size_t a)
 {
     rk_t_value v={0};
     if(a==SIZE_MAX) return a;
-    if(s->p->code[a].dtype==MB_DTYPE_COMPLEX_F64)return a;
-    return rk_t_emit_(s,RK_T_PROMOTE,MB_DTYPE_COMPLEX_F64,a,0,v);
+    if(s->p->code[a].dtype==SL_DTYPE_COMPLEX_F64)return a;
+    return rk_t_emit_(s,RK_T_PROMOTE,SL_DTYPE_COMPLEX_F64,a,0,v);
 }
 static inline size_t rk_t_binary_(rk_t_parser_ *s,rk_t_op op,size_t a,size_t b)
 {
-    rk_t_value v={0};mb_dtype dtype;
+    rk_t_value v={0};sl_dtype dtype;
     if(a==SIZE_MAX || b==SIZE_MAX)return SIZE_MAX;
-    dtype=MB_DTYPE_F64;
-    if(s->p->code[a].dtype==MB_DTYPE_COMPLEX_F64 || s->p->code[b].dtype==MB_DTYPE_COMPLEX_F64) {
-        a=rk_t_promote_(s,a);b=rk_t_promote_(s,b);dtype=MB_DTYPE_COMPLEX_F64;
+    dtype=SL_DTYPE_F64;
+    if(s->p->code[a].dtype==SL_DTYPE_COMPLEX_F64 || s->p->code[b].dtype==SL_DTYPE_COMPLEX_F64) {
+        a=rk_t_promote_(s,a);b=rk_t_promote_(s,b);dtype=SL_DTYPE_COMPLEX_F64;
     }
     return rk_t_emit_(s,op,dtype,a,b,v);
 }
@@ -81,7 +81,7 @@ static inline size_t rk_t_expr_(rk_t_parser_ *s,unsigned min,unsigned depth);
 static inline size_t rk_t_atom_(rk_t_parser_ *s,unsigned depth)
 {
     rk_t_value v={0};size_t a,b,start,n,k;
-    char c;mb_dtype type;
+    char c;sl_dtype type;
     if(depth>=RK_MAX_PARSE_DEPTH)return rk_t_fail_(s,RK_ERR_DEPTH);
     rk_t_space_(s);c=rk_t_peek_(s);start=s->pos;
     if(c=='+'||c=='-') {
@@ -102,8 +102,8 @@ static inline size_t rk_t_atom_(rk_t_parser_ *s,unsigned depth)
         if(rs!=RADIX_OK)return rk_t_fail_(s,RK_ERR_RANGE);
         s->pos+=d.length;
         if(rk_t_peek_(s)=='i') {
-            ++s->pos;v.c64.re=0.0;v.c64.im=x;type=MB_DTYPE_COMPLEX_F64;
-        } else {v.f64=x;type=MB_DTYPE_F64;}
+            ++s->pos;v.c64.re=0.0;v.c64.im=x;type=SL_DTYPE_COMPLEX_F64;
+        } else {v.f64=x;type=SL_DTYPE_F64;}
         return rk_t_emit_(s,RK_T_CONST,type,0,0,v);
     }
     if(!rk_t_alpha_(c))return rk_t_fail_(s,RK_ERR_SYNTAX);
@@ -119,23 +119,23 @@ static inline size_t rk_t_atom_(rk_t_parser_ *s,unsigned depth)
         if(rk_t_name_("complex",s->s+start,n)) {
             if(rk_t_peek_(s)!=',')return rk_t_fail_(s,RK_ERR_ARITY);
             ++s->pos;b=rk_t_expr_(s,0,depth+1);if(b==SIZE_MAX)return b;
-            if(s->p->code[a].dtype!=MB_DTYPE_F64 || s->p->code[b].dtype!=MB_DTYPE_F64)
+            if(s->p->code[a].dtype!=SL_DTYPE_F64 || s->p->code[b].dtype!=SL_DTYPE_F64)
                 return rk_t_fail_(s,RK_ERR_ARGUMENT);
             rk_t_space_(s);if(rk_t_peek_(s)!=')')return rk_t_fail_(s,RK_ERR_SYNTAX);
-            ++s->pos;return rk_t_emit_(s,RK_T_MAKE,MB_DTYPE_COMPLEX_F64,a,b,v);
+            ++s->pos;return rk_t_emit_(s,RK_T_MAKE,SL_DTYPE_COMPLEX_F64,a,b,v);
         }
         if(rk_t_peek_(s)!=')')return rk_t_fail_(s,RK_ERR_ARITY);
         ++s->pos;
         for(k=0;k<sizeof(funcs)/sizeof(funcs[0]);k++)
             if(rk_t_name_(funcs[k].name,s->s+start,n))
-                return rk_t_emit_(s,funcs[k].op,funcs[k].real_result?MB_DTYPE_F64:s->p->code[a].dtype,a,0,v);
+                return rk_t_emit_(s,funcs[k].op,funcs[k].real_result?SL_DTYPE_F64:s->p->code[a].dtype,a,0,v);
         return rk_t_fail_(s,RK_ERR_NAME);
     }
     for(k=0;k<s->nparams;k++)if(rk_t_name_(s->params[k].name,s->s+start,n))
         return rk_t_emit_(s,RK_T_PARAM,s->params[k].dtype,s->params[k].slot,0,v);
-    if(rk_t_name_("i",s->s+start,n)) {v.c64.re=0.0;v.c64.im=1.0;type=MB_DTYPE_COMPLEX_F64;}
-    else if(rk_t_name_("pi",s->s+start,n)) {v.f64=3.14159265358979323846;type=MB_DTYPE_F64;}
-    else if(rk_t_name_("e",s->s+start,n)) {v.f64=2.71828182845904523536;type=MB_DTYPE_F64;}
+    if(rk_t_name_("i",s->s+start,n)) {v.c64.re=0.0;v.c64.im=1.0;type=SL_DTYPE_COMPLEX_F64;}
+    else if(rk_t_name_("pi",s->s+start,n)) {v.f64=3.14159265358979323846;type=SL_DTYPE_F64;}
+    else if(rk_t_name_("e",s->s+start,n)) {v.f64=2.71828182845904523536;type=SL_DTYPE_F64;}
     else return rk_t_fail_(s,RK_ERR_NAME);
     return rk_t_emit_(s,RK_T_CONST,type,0,0,v);
 }
@@ -183,10 +183,10 @@ static inline rk_status rk_t_compile_n(rk_t_program *p,rk_t_instruction *code,
     for(i=0;i<nparams;i++) {
         size_t *count;
         if(!params[i].name || params[i].slot==SIZE_MAX ||
-           (params[i].dtype!=MB_DTYPE_F64&&params[i].dtype!=MB_DTYPE_COMPLEX_F64)) {
+           (params[i].dtype!=SL_DTYPE_F64&&params[i].dtype!=SL_DTYPE_COMPLEX_F64)) {
             (void)rk_t_fail_(&s,RK_ERR_ARGUMENT);goto done;
         }
-        count=params[i].dtype==MB_DTYPE_F64?&p->real_params:&p->complex_params;
+        count=params[i].dtype==SL_DTYPE_F64?&p->real_params:&p->complex_params;
         if(*count<=params[i].slot)*count=params[i].slot+1;
     }
     root=rk_t_expr_(&s,0,0);rk_t_space_(&s);
@@ -207,7 +207,7 @@ static inline double rk_t_real_(rk_t_op op,double a,double b)
     case RK_T_SIN:return sin(a);case RK_T_COS:return cos(a);default:return NAN;
     }
 }
-static inline mb_complex64 rk_t_complex_(rk_t_op op,mb_complex64 a,mb_complex64 b)
+static inline sl_complex64 rk_t_complex_(rk_t_op op,sl_complex64 a,sl_complex64 b)
 {
     switch(op) {
     case RK_T_NEG:a.re=-a.re;a.im=-a.im;return a;
@@ -224,8 +224,8 @@ static inline mb_complex64 rk_t_complex_(rk_t_op op,mb_complex64 a,mb_complex64 
  * union selected by root dtype, unchanged on error. IEEE/libm behavior.
  * No heap allocation; concurrent evaluation uses distinct workspace. */
 static inline rk_status rk_t_eval(const rk_t_program *p,const double *rp,size_t nrp,
-                                   const mb_complex64 *cp,size_t ncp,double *rw,size_t nrw,
-                                   mb_complex64 *cw,size_t ncw,rk_t_value *out)
+                                   const sl_complex64 *cp,size_t ncp,double *rw,size_t nrw,
+                                   sl_complex64 *cw,size_t ncw,rk_t_value *out)
 {
     size_t j;
     if(!p||!p->ready||!out)return RK_ERR_ARGUMENT;
@@ -235,27 +235,27 @@ static inline rk_status rk_t_eval(const rk_t_program *p,const double *rp,size_t 
         return RK_ERR_ARGUMENT;
     for(j=0;j<p->count;j++) {
         const rk_t_instruction *i=&p->code[j],*a,*b;double x=0.0,y=0.0;
-        mb_complex64 z={0.0,0.0},w={0.0,0.0};
+        sl_complex64 z={0.0,0.0},w={0.0,0.0};
         if(i->op==RK_T_CONST) {
-            if(i->dtype==MB_DTYPE_F64)rw[i->slot]=i->constant.f64;
+            if(i->dtype==SL_DTYPE_F64)rw[i->slot]=i->constant.f64;
             else cw[i->slot]=i->constant.c64;
             continue;
         }
         if(i->op==RK_T_PARAM) {
-            if(i->dtype==MB_DTYPE_F64)rw[i->slot]=rp[i->a];
+            if(i->dtype==SL_DTYPE_F64)rw[i->slot]=rp[i->a];
             else cw[i->slot]=cp[i->a];
             continue;
         }
         a=&p->code[i->a];
         if(i->op==RK_T_PROMOTE) {z.re=rw[a->slot];cw[i->slot]=z;continue;}
         if(i->op==RK_T_MAKE) {z.re=rw[a->slot];z.im=rw[p->code[i->b].slot];cw[i->slot]=z;continue;}
-        if(a->dtype==MB_DTYPE_F64)x=rw[a->slot];else z=cw[a->slot];
+        if(a->dtype==SL_DTYPE_F64)x=rw[a->slot];else z=cw[a->slot];
         if(i->op>=RK_T_ADD && i->op<=RK_T_POW) {
             b=&p->code[i->b];
-            if(b->dtype==MB_DTYPE_F64)y=rw[b->slot];else w=cw[b->slot];
+            if(b->dtype==SL_DTYPE_F64)y=rw[b->slot];else w=cw[b->slot];
         }
-        if(i->dtype==MB_DTYPE_COMPLEX_F64)cw[i->slot]=rk_t_complex_(i->op,z,w);
-        else if(a->dtype==MB_DTYPE_F64)rw[i->slot]=rk_t_real_(i->op,x,y);
+        if(i->dtype==SL_DTYPE_COMPLEX_F64)cw[i->slot]=rk_t_complex_(i->op,z,w);
+        else if(a->dtype==SL_DTYPE_F64)rw[i->slot]=rk_t_real_(i->op,x,y);
         else {
             switch(i->op) {
             case RK_T_ABS:x=nw_c64_abs(z);break;case RK_T_ARG:x=nw_c64_arg(z);break;
@@ -264,8 +264,9 @@ static inline rk_status rk_t_eval(const rk_t_program *p,const double *rp,size_t 
             rw[i->slot]=x;
         }
     }
-    if(p->code[p->root].dtype==MB_DTYPE_F64)out->f64=rw[p->code[p->root].slot];
+    if(p->code[p->root].dtype==SL_DTYPE_F64)out->f64=rw[p->code[p->root].slot];
     else out->c64=cw[p->code[p->root].slot];
     return RK_OK;
 }
 #endif
+
