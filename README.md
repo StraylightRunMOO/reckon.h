@@ -323,3 +323,18 @@ make test-radix RADIX_INCLUDE=../radix.h/include STD=c11
 ```
 
 Requires Radix v0.2 or compatible. Reckon retains expression lexical boundaries and strict malformed exponent handling; Radix converts only the bounded numeric token. The real-valued IR and native API are unchanged.
+
+### Optional typed scalar SSA
+
+`reckon_typed.h` compiles F64/C64 expressions directly to a typed immutable
+scalar SSA program with caller-provided instruction storage and distinct
+F64/C64 workspace arrays. Accepts `3+2i`, `exp(i*pi)`,
+`abs(3+4i)`, `conj(z)`, `arg(z)` and `complex(re,im)`.
+An imaginary suffix must be adjacent to its coefficient; binary operations
+promote explicitly when either operand is complex. `sqrt(-1)` remains a
+real-domain operation (NaN); use `sqrt(complex(-1,0))` for complex evaluation.
+The existing scalar API is unchanged. This separate experimental front end
+does not yet share scalar optimization, custom callbacks, or JIT.
+
+Build with Radix and Mathbits complex operations available:
+`make test-typed RADIX_INCLUDE=../radix.h/include MATHBITS_INCLUDE=../mathbits/include`.

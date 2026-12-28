@@ -39,3 +39,9 @@ RADIX_INCLUDE ?= ../radix.h/include
 test-radix: | $(BUILD)
 	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) $(CFLAGS) $(WARN) -DRECKON_USE_RADIX tests/test_reckon.c tests/radix_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-radix
 	$(BUILD)/test-radix
+
+MATHBITS_INCLUDE ?= ../mathbits/include
+.PHONY: test-typed
+test-typed: | $(BUILD)
+	$(CC) $(CPPFLAGS) -I$(RADIX_INCLUDE) -I$(MATHBITS_INCLUDE) $(CFLAGS) $(WARN) tests/test_typed.c tests/radix_impl.c tests/mathbits_complex_impl.c $(LDFLAGS) $(LDLIBS) -o $(BUILD)/test-typed
+	$(BUILD)/test-typed
