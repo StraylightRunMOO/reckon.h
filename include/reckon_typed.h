@@ -1,11 +1,11 @@
 /* Optional statically typed scalar SSA front end/evaluator.
- * SPDX-License-Identifier: MIT. Depends on Radix and Mathbits complex_ops.
+ * SPDX-License-Identifier: MIT. Depends on Radix and Numberwang scalar.h.
  * No heap allocation; original reckon.h API and IR remain unchanged. */
 #ifndef RECKON_TYPED_H
 #define RECKON_TYPED_H
 #include "reckon.h"
 #include "radix.h"
-#include "mathbits/complex_ops.h"
+#include "numberwang/scalar.h"
 #include <math.h>
 #include <string.h>
 typedef enum rk_t_op {
@@ -211,12 +211,12 @@ static inline mb_complex64 rk_t_complex_(rk_t_op op,mb_complex64 a,mb_complex64 
 {
     switch(op) {
     case RK_T_NEG:a.re=-a.re;a.im=-a.im;return a;
-    case RK_T_ADD:return mb_c64_add(a,b);case RK_T_SUB:return mb_c64_sub(a,b);
-    case RK_T_MUL:return mb_c64_mul(a,b);case RK_T_DIV:return mb_c64_div(a,b);
-    case RK_T_POW:return mb_c64_pow(a,b);case RK_T_CONJ:return mb_c64_conj(a);
-    case RK_T_SQRT:return mb_c64_sqrt(a);case RK_T_EXP:return mb_c64_exp(a);
-    case RK_T_LOG:return mb_c64_log(a);case RK_T_SIN:return mb_c64_sin(a);
-    case RK_T_COS:return mb_c64_cos(a);default:a.re=NAN;a.im=NAN;return a;
+    case RK_T_ADD:return nw_c64_add(a,b);case RK_T_SUB:return nw_c64_sub(a,b);
+    case RK_T_MUL:return nw_c64_mul(a,b);case RK_T_DIV:return nw_c64_div(a,b);
+    case RK_T_POW:return nw_c64_pow(a,b);case RK_T_CONJ:return nw_c64_conj(a);
+    case RK_T_SQRT:return nw_c64_sqrt(a);case RK_T_EXP:return nw_c64_exp(a);
+    case RK_T_LOG:return nw_c64_log(a);case RK_T_SIN:return nw_c64_sin(a);
+    case RK_T_COS:return nw_c64_cos(a);default:a.re=NAN;a.im=NAN;return a;
     }
 }
 /* Execute trusted immutable compiled program. Parameters and two typed
@@ -258,7 +258,7 @@ static inline rk_status rk_t_eval(const rk_t_program *p,const double *rp,size_t 
         else if(a->dtype==MB_DTYPE_F64)rw[i->slot]=rk_t_real_(i->op,x,y);
         else {
             switch(i->op) {
-            case RK_T_ABS:x=mb_c64_abs(z);break;case RK_T_ARG:x=mb_c64_arg(z);break;
+            case RK_T_ABS:x=nw_c64_abs(z);break;case RK_T_ARG:x=nw_c64_arg(z);break;
             case RK_T_RE:x=z.re;break;case RK_T_IM:x=z.im;break;default:return RK_ERR_STATE;
             }
             rw[i->slot]=x;

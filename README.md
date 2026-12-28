@@ -336,5 +336,5 @@ real-domain operation (NaN); use `sqrt(complex(-1,0))` for complex evaluation.
 The existing scalar API is unchanged. This separate experimental front end
 does not yet share scalar optimization, custom callbacks, or JIT.
 
-Build with Radix and Mathbits complex operations available:
-`make test-typed RADIX_INCLUDE=../radix.h/include MATHBITS_INCLUDE=../mathbits/include`.
+Build with Radix and Numberwang available:
+`make test-typed RADIX_INCLUDE=../radix.h/include NUMBERWANG_INCLUDE=../mathbits/include`.

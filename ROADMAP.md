@@ -26,7 +26,7 @@
 
 ## P2 — multiple scalar types and expression utilities
 
-- Type-aware SSA; f32/f64, integer, complex and optional mathbits adapters.
+- Type-aware SSA; f32/f64, integer, complex and optional Numberwang adapters.
 - Validated custom function descriptors (purity, derivative, domain,
   vector implementation). No optimizer may infer callback properties.
 - Composition, substitution, serialization only with versioned verification.
@@ -47,7 +47,7 @@
 ## P4 — Straylight ecosystem
 
 - hogshead unit conversion plan lowering.
-- mathbits scalar/complex kernels.
+- Numberwang scalar/complex kernels.
 - tensio and Pigeon tensor IR import and fusion.
 - Optional GPU lowering based on the typed IR, without leaking device
   allocation into the core header.
